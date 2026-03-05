@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חידון מכות מצרים - מו"פ אמית</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .option-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .logo-fixed {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 100px;
+            z-index: 50;
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <!-- Fixed Logo -->
+    <img src="logo.png" alt="Logo" class="logo-fixed" onerror="this.src='https://placehold.co/100x100?text=Logo'">
+
+    <div id="app" class="w-full max-w-2xl z-10">
+        <!-- Screens will be injected here -->
+    </div>
+
+    <!-- Copyright Footer -->
+    <footer class="fixed bottom-4 text-white/70 text-sm text-center w-full pointer-events-none">
+        מו"פ אמית. מקיף אמי"ת ב"ש
+    </footer>
+
+    <script>
+        const quizData = [
+            {
+                question: "שלוש המכות הראשונות (דם, צפרדע, כינים) פגעו בעיקר בדרגת ה:",
+                options: ["דומם", "צומח", "חי", "מדבר"],
+                answer: 0,
+                category: "דומם"
+            },
+            {
+                question: "על פי חלוקת המיקום, מכות 'דם' ו'צפרדע' הגיעו מהסביבה של ה:",
+                options: ["ים", "יבשה", "אוויר", "מדבר"],
+                answer: 0,
+                category: "ים"
+            },
+            {
+                question: "מכת הברד מסווגת לפי חלוקת המיקום כ:",
+                options: ["ים", "יבשה", "אוויר", "מדבר"],
+                answer: 2,
+                category: "דומם / אוויר"
+            },
+            {
+                question: "איזו מהמכות הבאות נחשבת למכת 'חי'?",
+                options: ["דם", "ברד", "צפרדע", "חושך"],
+                answer: 2,
+                category: "חי"
+            },
+            {
+                question: "מכת 'ערוב' עוסקת ב:",
+                options: ["ערבוב של מים ודם", "חיות רעות ומזיקים", "חשכה מוחלטת", "מחלות של בהמות"],
+                answer: 1,
+                category: "חי / יבשה"
+            },
+            {
+                question: "מכת 'דבר' פגעה בעיקר ב:",
+                options: ["צמחים", "בני אדם", "בהמות וחיות (דומם השדה)", "מקורות המים"],
+                answer: 2,
+                category: "חי / יבשה"
+            },
+            {
+                question: "איזו מכה פגעה ב'צומח' באופן הקשה ביותר?",
+                options: ["ברד וארבה", "כינים וצפרדע", "דם וערוב", "שחין ומכת בכורות"],
+                answer: 0,
+                category: "צומח / אוויר"
+            },
+            {
+                question: "המכה שסיווגה כ'מדבר' (פגיעה בדיבור/תקשורת אנושית/מוות אדם) היא:",
+                options: ["צפרדע", "מכת בכורות", "ערוב", "דם"],
+                answer: 1,
+                category: "מדבר"
+            },
+            {
+                question: "מכת ה'שחין' היא מכה שפגעה ב:",
+                options: ["מים", "אוויר", "גוף האדם והבהמה (חי/מדבר)", "צמחיית מצרים"],
+                answer: 2,
+                category: "חי / מדבר"
+            },
+            {
+                question: "לפי סימני דצ\"ך עד\"ש באח\"ב, מהי המכה העשירית והאחרונה, ומה אפיין אותה?",
+                options: ["מכת בכורות - פגעה ישירות בדרגת ה'מדבר' והביאה ליציאת מצרים", "מכת חושך - פגעה בראייה של המצרים למשך שבוע", "מכת ארבה - פגעה בכל הצומח שנותר אחרי הברד", "מכת שחין - פגעה בבני האדם ובבהמות גם יחד"],
+                answer: 0,
+                category: "מדבר / סדר המכות"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = [];
+        let shuffledQuestions = [];
+
+        function initGame() {
+            const originalQuestions = [...quizData];
+            shuffledQuestions = originalQuestions.map(q => {
+                const options = q.options.map((opt, idx) => ({ text: opt, originalIndex: idx }));
+                for (let i = options.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [options[i], options[j]] = [options[j], options[i]];
+                }
+                return { ...q, shuffledOptions: options };
+            });
+            
+            for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+            }
+
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+            showStartScreen();
+        }
+
+        const app = document.getElementById('app');
+
+        function showStartScreen() {
+            app.innerHTML = `
+                <div class="glass p-8 text-center text-white animate-fade">
+                    <img src="https://images.unsplash.com/photo-1599071014166-51f7866380c5?auto=format&fit=crop&q=80&w=800" alt="Egypt" class="w-full h-48 object-cover rounded-xl mb-6 shadow-lg">
+                    <h1 class="text-5xl font-extrabold mb-4 drop-shadow-md">חידון מכות מצרים</h1>
+                    <p class="text-xl mb-8 opacity-90 font-light">בחן את הידע שלך על עשר המכות, סדרן וסיווגן</p>
+                    <button onclick="startQuiz()" class="bg-white text-blue-600 font-bold py-4 px-12 rounded-full text-2xl shadow-xl hover:scale-105 transition-transform active:scale-95">התחל</button>
+                </div>
+            `;
+        }
+
+        function startQuiz() {
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            const progress = ((currentQuestionIndex) / shuffledQuestions.length) * 100;
+
+            app.innerHTML = `
+                <div class="glass p-8 text-white animate-fade">
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="text-lg font-bold">שאלה ${currentQuestionIndex + 1} מתוך ${shuffledQuestions.length}</span>
+                        <span class="bg-white/20 px-3 py-1 rounded-full text-sm">ניקוד: ${score}</span>
+                    </div>
+                    
+                    <div class="w-full bg-white/20 h-3 rounded-full mb-8 overflow-hidden">
+                        <div class="progress-bar bg-yellow-400 h-full" style="width: ${progress}%"></div>
+                    </div>
+
+                    <h2 class="text-2xl font-bold mb-8 leading-tight text-center">${question.question}</h2>
+                    
+                    <div class="grid grid-cols-1 gap-4">
+                        ${question.shuffledOptions.map((opt, i) => `
+                            <button onclick="handleAnswer(${i})" class="option-card glass p-4 text-right flex items-center hover:bg-white/30 group">
+                                <span class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center ml-4 font-bold group-hover:bg-white/40">
+                                    ${['א', 'ב', 'ג', 'ד'][i]}
+                                </span>
+                                <span class="text-lg">${opt.text}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleAnswer(shuffledIdx) {
+            const question = shuffledQuestions[currentQuestionIndex];
+            const selectedOpt = question.shuffledOptions[shuffledIdx];
+            const isCorrect = selectedOpt.originalIndex === question.answer;
+
+            userAnswers.push({
+                questionIdx: currentQuestionIndex,
+                selectedOriginalIdx: selectedOpt.originalIndex,
+                isCorrect: isCorrect
+            });
+
+            if (isCorrect) score += 10;
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const finalScore = (score / (shuffledQuestions.length * 10)) * 100;
+            let feedback = "";
+            let colorClass = "";
+            let icon = "";
+
+            if (finalScore >= 80) {
+                feedback = "כל הכבוד! אתה מומחה אמיתי למכות מצרים!";
+                colorClass = "text-green-400";
+                icon = "🏆";
+                launchConfetti();
+            } else if (finalScore >= 60) {
+                feedback = "עבודה טובה! עוד קצת חזרה ותהיה מושלם.";
+                colorClass = "text-orange-400";
+                icon = "⭐";
+            } else {
+                feedback = "אל ייאוש, כדאי לחזור על החומר ולנסות שוב.";
+                colorClass = "text-red-400";
+                icon = "📚";
+            }
+
+            app.innerHTML = `
+                <div id="results-card" class="glass p-8 text-white text-center animate-fade">
+                    <div class="text-6xl mb-4">${icon}</div>
+                    <h2 class="text-4xl font-extrabold mb-2">התוצאה שלך</h2>
+                    <div class="text-7xl font-black mb-4 ${colorClass}">${Math.round(finalScore)}</div>
+                    <p class="text-xl mb-8 opacity-90">${feedback}</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                        <button onclick="initGame()" class="bg-blue-600 hover:bg-blue-700 p-4 rounded-xl font-bold shadow-lg transition-all">נסה שוב</button>
+                        <button onclick="saveResult()" class="bg-emerald-600 hover:bg-emerald-700 p-4 rounded-xl font-bold shadow-lg transition-all">שמור תוצאה</button>
+                        <button onclick="showReview(0)" class="bg-amber-600 hover:bg-amber-700 p-4 rounded-xl font-bold shadow-lg transition-all">צפה בתשובות</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function launchConfetti() {
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ffffff', '#fbbf24', '#3b82f6']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#ffffff', '#fbbf24', '#3b82f6']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function showReview(idx) {
+            const review = userAnswers[idx];
+            const question = shuffledQuestions[review.questionIdx];
+            
+            app.innerHTML = `
+                <div class="glass p-8 text-white animate-fade">
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="text-lg font-bold">סקירה: שאלה ${idx + 1} מתוך ${shuffledQuestions.length}</span>
+                        <span class="${review.isCorrect ? 'bg-green-500' : 'bg-red-500'} px-4 py-1 rounded-full text-sm font-bold">
+                            ${review.isCorrect ? '10 נק\'' : '0 נק\''}
+                        </span>
+                    </div>
+
+                    <h2 class="text-2xl font-bold mb-8 text-center">${question.question}</h2>
+
+                    <div class="grid grid-cols-1 gap-4 mb-8">
+                        ${question.shuffledOptions.map((opt, i) => {
+                            let bgClass = "bg-white/10";
+                            let borderClass = "border-white/10";
+                            
+                            if (opt.originalIndex === question.answer) {
+                                bgClass = review.isCorrect ? "bg-green-500/60" : "bg-green-500/20";
+                                borderClass = "border-green-400";
+                            }
+                            if (!review.isCorrect && opt.originalIndex === review.selectedOriginalIdx) {
+                                bgClass = "bg-red-500/60";
+                                borderClass = "border-red-400";
+                            }
+
+                            return `
+                                <div class="p-4 rounded-xl border-2 ${bgClass} ${borderClass} text-right flex items-center">
+                                    <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center ml-4 font-bold">
+                                        ${['א', 'ב', 'ג', 'ד'][i]}
+                                    </span>
+                                    <span>${opt.text}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="flex justify-between gap-4">
+                        <button onclick="showReview(${idx - 1})" ${idx === 0 ? 'disabled' : ''} class="flex-1 bg-white/20 hover:bg-white/30 p-3 rounded-lg disabled:opacity-30">הקודם</button>
+                        <button onclick="${idx === shuffledQuestions.length - 1 ? 'showResults()' : `showReview(${idx + 1})`}" class="flex-1 bg-white/20 hover:bg-white/30 p-3 rounded-lg">
+                            ${idx === shuffledQuestions.length - 1 ? 'חזרה לתוצאות' : 'הבא'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveResult() {
+            const card = document.getElementById('results-card');
+            html2canvas(card, {
+                backgroundColor: null,
+                scale: 2,
+                useCORS: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `תוצאת_חידון_מכות_מצרים_${score}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
